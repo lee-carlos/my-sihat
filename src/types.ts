@@ -70,6 +70,14 @@ export interface Session {
   items: SessionItem[]
 }
 
+export interface DailyCheckIn {
+  date: string
+  sleep: 'poor' | 'okay' | 'good'
+  energy: 'low' | 'moderate' | 'high'
+  pain: 'none' | 'mild' | 'noticeable'
+  skipped?: boolean
+}
+
 export interface AppState {
   onboarded: boolean
   profile: Profile
@@ -78,4 +86,5 @@ export interface AppState {
   sessions: Session[]
   weights: { date: string; kg: number }[]
   events: { id: string; time: string; text: string }[]
+  checkIns?: DailyCheckIn[]
 }

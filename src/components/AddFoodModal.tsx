@@ -99,6 +99,9 @@ function Voice({ add }: { add: Add }) {
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-[#68756E]">
+        Demo voice parser: recognises foods from the built-in local list only.
+      </p>
       <div className="flex gap-2">
         <select className="input" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Speech language">
           <option value="en-MY">English</option>
@@ -170,6 +173,9 @@ function Scan({ add }: { add: Add }) {
 
   return (
     <div className="space-y-3">
+      <p className="text-xs text-[#68756E]">
+        Demo scanner: limited to 3 fictional packaged demo items (not connected to a commercial food database).
+      </p>
       <button className="btn w-full" disabled={!Detector} onClick={() => setCamera(!camera)}>
         <Camera size={14} /> {camera ? 'Stop camera' : 'Scan with camera'}
       </button>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ArrowLeftRight, Check, Play, Plus, Timer, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import {
+  AlertTriangle, ArrowLeftRight, Check, ChevronDown, HelpCircle,
+  Pause, Play, Plus, RotateCcw, Timer, Trash2, TrendingDown, TrendingUp,
+} from 'lucide-react'
 import Body3D from '../components/Body3D'
 import MovementPlayer from '../components/MovementPlayer'
 import { Legend, Modal, StatusBadge } from '../components/ui'
@@ -11,6 +14,14 @@ import { addEvent, updateToday, useStore } from '../lib/store'
 import type { MuscleId, SessionItem, SetRow } from '../types'
 
 const REST_SECONDS = 90
+
+const BEGINNER_TOPICS = [
+  ['Sets and reps', 'A rep is one full movement; a set is a group of reps before you rest (for example, 3 sets of 10 reps).'],
+  ['Progressive overload', 'Gradually making training slightly harder over weeks—by adding 1–2 reps or small weight—only when muscles feel recovered and technique is steady.'],
+  ['Rest between sets', 'Resting 60–90 seconds lets your muscles recover enough to keep good form on the next set.'],
+  ['Recovery and deloading', 'Muscles adapt while you rest and eat enough protein. A deload uses fewer sets or lighter loads so fatigue does not build up.'],
+  ['Normal effort vs pain', 'Muscle warmth or mild effort is normal. Sharp, pinching, joint pain, or dizziness is a signal to stop and seek guidance.'],
+]
 
 /** Pick an exercise, either to add one or to replace `swapping`. */
 function Picker({ swapping, onClose }: { swapping?: SessionItem; onClose: () => void }) {
@@ -39,14 +50,23 @@ function Picker({ swapping, onClose }: { swapping?: SessionItem; onClose: () => 
 
   return (
     <Modal title={current ? `Swap ${current.name}` : 'Add Exercise'} onClose={onClose}>
+      {current && (
+        <p className="mb-3 text-xs text-[#68756E]">
+          Suggested because they target at least one of the same muscle groups ({current.muscles.map((m) => MUSCLES[m].name).join(', ')}). Equipment and secondary muscles can differ.
+        </p>
+      )}
       <div className="space-y-2">
         {options.map((ex) => {
           const clash = others.find((o) => o.pattern === ex.pattern)
+          const diffPattern = current && ex.pattern !== current.pattern
           return (
             <div key={ex.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E9E4] bg-[#F7F8F4] p-3">
               <div>
                 <p className="text-sm font-semibold text-[#17231F]">{ex.name}</p>
-                <p className="text-xs text-[#68756E]">{ex.muscles.map((m) => MUSCLES[m].name).join(', ')} · {PATTERNS[ex.pattern].label}</p>
+                <p className="text-xs text-[#68756E]">
+                  {ex.muscles.map((m) => MUSCLES[m].name).join(', ')} · {PATTERNS[ex.pattern].label}
+                </p>
+                {diffPattern && <p className="mt-0.5 text-xs text-[#68756E]">Changes movement pattern or equipment.</p>}
                 {clash && <p className="mt-1 text-xs text-[#7A5212]">Overlaps with {clash.name}: same movement pattern.</p>}
               </div>
               <button className={`btn shrink-0 ${clash ? '' : 'btn-primary'}`} onClick={() => pick(ex)}>
@@ -60,7 +80,7 @@ function Picker({ swapping, onClose }: { swapping?: SessionItem; onClose: () => 
   )
 }
 
-function SuggestionBanner() {
+function SuggestionBanner({ onOpenServices }: { onOpenServices: () => void }) {
   const { state, update, today } = useStore()
   const tip = suggest(state, today)
   const session = state.sessions.find((s) => s.date === today)!
@@ -106,37 +126,36 @@ function SuggestionBanner() {
   const isDeload = tip.mode === 'deload'
 
   return (
-    <div className={isReduce
-      ? 'card !border-[#D99A32]/50 !bg-[#D99A32]/10'
-      : 'card-sage'}>
+    <div className={isReduce ? 'card !border-[#D99A32]/50 !bg-[#D99A32]/10' : 'card-sage'}>
       <p className="flex items-center gap-2 font-semibold text-[#17231F]">
         {isDeload ? (
-          <><TrendingDown size={18} className="text-[#176B52]" /> Deload recommendation</>
+          <><TrendingDown size={18} className="text-[#176B52]" /> Educational suggestion: Deload</>
         ) : isReduce ? (
-          <><TrendingDown size={18} className="text-[#D99A32]" /> Unready muscle recommendation</>
+          <><TrendingDown size={18} className="text-[#D99A32]" /> Educational suggestion: Reduce sets or reps</>
         ) : (
-          <><TrendingUp size={18} className="text-[#176B52]" /> Progressive overload recommendation</>
+          <><TrendingUp size={18} className="text-[#176B52]" /> Educational suggestion: Progressive overload</>
         )}
       </p>
       <p className="my-2 text-sm text-[#17231F]">
         {isDeload ? (
-          <>You hit <strong>3 × 15 reps</strong> last time on {names}. To manage fatigue for optimal training, consider <strong>2 × 12 reps @ {tip.weight}kg</strong> today.</>
+          <>You completed <strong>3 × 15 reps</strong> last time on {names}. To manage fatigue for optimal training, you can try <strong>2 × 12 reps @ {tip.weight}kg</strong> today.</>
         ) : isReduce ? (
-          <><strong>{tip.muscles.join(', ')}</strong> still need recovery. Consider reducing <strong>{names}</strong> to <strong>2 × 10 reps</strong> or swapping to a recovered muscle group.</>
+          <><strong>{tip.muscles.join(', ')}</strong> still appear to be recovering. Consider reducing <strong>{names}</strong> to <strong>2 × 10 reps</strong> or swapping to a recovered muscle group.</>
         ) : (
-          <>Your target muscles are ready and protein is on track. Try progressive overload: <strong>+2.5kg</strong> (or 1–2 more reps) on {names}.</>
+          <>Logged recovery and protein are on track. If you feel well and form is steady, you can try <strong>+2.5kg</strong> (or 1–2 more reps) on {names}.</>
         )}
       </p>
-      <button className="btn btn-primary" disabled={applied} onClick={apply}>
-        {applied
-          ? 'Applied'
-          : isDeload
-            ? 'Apply 2×12 Deload'
-            : isReduce
-              ? 'Reduce to 2×10'
-              : 'Apply +2.5kg'}
-      </button>
-      <p className="mt-2 text-xs text-[#68756E]">Educational estimate only. Stop if something hurts and ask a coach or clinic.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="btn btn-primary" disabled={applied} onClick={apply}>
+          {applied ? 'Applied' : isDeload ? 'Apply 2×12 Deload' : isReduce ? 'Reduce to 2×10' : 'Apply +2.5kg'}
+        </button>
+        <button className="cursor-pointer text-xs font-medium text-[#176B52] underline" onClick={onOpenServices}>
+          Pain or health concern? View Services
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-[#68756E]">
+        Optional educational suggestion, not medical clearance. Stop immediately if an exercise causes pain.
+      </p>
     </div>
   )
 }
@@ -144,6 +163,7 @@ function SuggestionBanner() {
 function ExerciseCard({ item, onRest, onSwap, onPlay }:
   { item: SessionItem; onRest: () => void; onSwap: () => void; onPlay: () => void }) {
   const { state, update, today } = useStore()
+  const [savedIndex, setSavedIndex] = useState<number | null>(null)
   const ex = exerciseById(item.exerciseId)
   const prev = previousSets(state.sessions, ex.id, today)
 
@@ -155,7 +175,8 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
   const tick = (n: number) => {
     const done = !item.sets[n].done
     editSet(n, { done })
-    if (!done) return
+    if (!done) { setSavedIndex(null); return }
+    setSavedIndex(n)
     onRest()
     update((s) => addEvent(s, `${ex.name} set ${n + 1} done. ${ex.muscles.map((m) => MUSCLES[m].name).join(', ')} now recovering.`))
   }
@@ -168,9 +189,9 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
           <p className="text-xs text-[#68756E]">{ex.muscles.map((m) => MUSCLES[m].name).join(', ')} · {PATTERNS[ex.pattern].label}</p>
         </div>
         <div className="flex gap-1.5">
-          <button className="btn !min-h-[38px] !py-1" onClick={onPlay}><Play size={14} /> Guide</button>
-          <button className="btn !min-h-[38px] !py-1" onClick={onSwap}><ArrowLeftRight size={14} /> Swap</button>
-          <button className="btn !min-h-[38px] !min-w-[38px] !p-2" aria-label={`Remove ${ex.name}`}
+          <button className="btn !min-h-[40px] !py-1" onClick={onPlay}><Play size={14} /> Guide</button>
+          <button className="btn !min-h-[40px] !py-1" onClick={onSwap}><ArrowLeftRight size={14} /> Swap</button>
+          <button className="btn !min-h-[40px] !min-w-[40px] !p-2" aria-label={`Remove ${ex.name}`}
             onClick={() => update((s) => updateToday(s, (x) => ({ ...x, items: x.items.filter((i) => i.uid !== item.uid) })))}>
             <Trash2 size={14} />
           </button>
@@ -181,15 +202,18 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
         {item.sets.map((set, n) => {
           const p = prev[n]
           return (
-            <div key={n} className={`flex flex-wrap items-center gap-2 rounded-xl border p-2 ${set.done ? 'border-[#176B52]/30 bg-[#E7F0E9]/60' : 'border-[#E3E9E4] bg-[#F7F8F4]/50'}`}>
+            <div key={n} className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${set.done ? 'border-[#176B52]/30 bg-[#E7F0E9]/60' : 'border-[#E3E9E4] bg-[#F7F8F4]/50'}`}>
               <span className="w-11 text-sm font-medium text-[#17231F] tabular-nums">Set {n + 1}</span>
-              <input className="input !min-h-[40px] !w-20 !px-2.5 tabular-nums" type="number" min={0} step={0.5} aria-label={`Set ${n + 1} weight in kg`}
+              <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} step={0.5} aria-label={`Set ${n + 1} weight in kg`}
                 value={set.weight} onChange={(e) => editSet(n, { weight: Math.max(0, Number(e.target.value)) })} />
               <span className="text-xs text-[#68756E]">kg ×</span>
-              <input className="input !min-h-[40px] !w-20 !px-2.5 tabular-nums" type="number" min={0} aria-label={`Set ${n + 1} reps`}
+              <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} aria-label={`Set ${n + 1} reps`}
                 value={set.reps} onChange={(e) => editSet(n, { reps: Math.max(0, Math.round(Number(e.target.value))) })} />
               <span className="text-xs text-[#68756E] tabular-nums">{p ? `Previous: ${p.weight}kg × ${p.reps}` : 'No history'}</span>
-              <button className={`btn ml-auto !min-h-[40px] !min-w-[40px] !p-2 ${set.done ? 'btn-primary' : ''}`} aria-pressed={set.done}
+              {savedIndex === n && set.done && (
+                <span className="text-xs font-medium text-[#176B52]">Saved</span>
+              )}
+              <button className={`btn ml-auto !min-h-[44px] !min-w-[44px] !p-2 ${set.done ? 'btn-primary' : ''}`} aria-pressed={set.done}
                 aria-label={`Mark set ${n + 1} complete`} onClick={() => tick(n)}><Check size={16} /></button>
             </div>
           )
@@ -197,10 +221,10 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
       </div>
 
       <div className="mt-3 flex gap-2">
-        <button className="btn !min-h-[36px] !py-1 !text-xs" onClick={() => edit((i) => ({
+        <button className="btn !min-h-[38px] !py-1 !text-xs" onClick={() => edit((i) => ({
           ...i, sets: [...i.sets, { ...(i.sets.at(-1) ?? { weight: 0, reps: 10 }), done: false }],
         }))}><Plus size={12} /> Add Set</button>
-        <button className="btn !min-h-[36px] !py-1 !text-xs" disabled={item.sets.length <= 1}
+        <button className="btn !min-h-[38px] !py-1 !text-xs" disabled={item.sets.length <= 1}
           onClick={() => edit((i) => ({ ...i, sets: i.sets.slice(0, -1) }))}>Remove Set</button>
       </div>
       <input className="input mt-2.5" placeholder="Set / rep notes" value={item.note}
@@ -209,7 +233,34 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
   )
 }
 
-export default function ExercisePage() {
+function BeginnerGuide() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="card">
+      <button
+        className="flex w-full cursor-pointer items-center gap-2 text-sm font-semibold text-[#17231F]"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
+        <HelpCircle size={17} className="shrink-0 text-[#176B52]" />
+        <span>Why? Beginner training guide</span>
+        <ChevronDown size={16} className={`ml-auto shrink-0 text-[#68756E] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <dl className="mt-3 space-y-2.5 border-t border-[#E3E9E4] pt-3 text-sm">
+          {BEGINNER_TOPICS.map(([term, desc]) => (
+            <div key={term}>
+              <dt className="font-semibold text-[#17231F]">{term}</dt>
+              <dd className="text-xs text-[#68756E]">{desc}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  )
+}
+
+export default function ExercisePage({ onOpenServices }: { onOpenServices: () => void }) {
   const { state, today } = useStore()
   const session = state.sessions.find((s) => s.date === today)!
   const info = muscleInfo(state.sessions, proteinRatio(state, today), today)
@@ -217,20 +268,47 @@ export default function ExercisePage() {
   const [selected, setSelected] = useState<MuscleId>()
   const [picker, setPicker] = useState<{ swapping?: SessionItem }>()
   const [playing, setPlaying] = useState<Exercise>()
+
+  // Non-blocking rest timer with pause/resume/reset backed by timestamps
   const [restEnd, setRestEnd] = useState(0)
+  const [pausedLeft, setPausedLeft] = useState(0)
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
     if (!restEnd) return
     const t = setInterval(() => {
-      setNow(Date.now())
-      if (Date.now() >= restEnd) setRestEnd(0)
+      const n = Date.now()
+      setNow(n)
+      if (n >= restEnd) setRestEnd(0)
     }, 250)
     return () => clearInterval(t)
   }, [restEnd])
 
-  const rest = restEnd ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : 0
+  const startRest = () => {
+    setPausedLeft(0)
+    setNow(Date.now())
+    setRestEnd(Date.now() + REST_SECONDS * 1000)
+  }
+  const pauseRest = () => {
+    if (!restEnd) return
+    setPausedLeft(Math.max(0, Math.ceil((restEnd - Date.now()) / 1000)))
+    setRestEnd(0)
+  }
+  const resumeRest = () => {
+    if (!pausedLeft) return
+    setNow(Date.now())
+    setRestEnd(Date.now() + pausedLeft * 1000)
+    setPausedLeft(0)
+  }
+  const resetRest = () => {
+    setRestEnd(0)
+    setPausedLeft(0)
+  }
+
+  const remaining = restEnd ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : pausedLeft
   const completed = session.items.filter((i) => i.sets.length && i.sets.every((s) => s.done)).length
+  const totalSets = session.items.reduce((a, i) => a + i.sets.length, 0)
+  const doneSets = session.items.reduce((a, i) => a + i.sets.filter((s) => s.done).length, 0)
   const volume = session.items.reduce((a, i) => a + volumeOf(i.sets), 0)
   const shown = selected ? [selected] : targetsToday
 
@@ -250,18 +328,42 @@ export default function ExercisePage() {
         </ul>
       </div>
 
-      <div className="card flex flex-wrap items-center gap-3">
+      <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="h2">Workout Tracking List</h2>
-          <p className="muted tabular-nums">{completed}/{session.items.length} Exercises Completed · {volume.toLocaleString()} kg volume</p>
+          <p className="muted tabular-nums">
+            {completed} of {session.items.length} exercises · {doneSets} of {totalSets} sets · {volume.toLocaleString()} kg volume
+          </p>
         </div>
-        <button className={`btn ml-auto tabular-nums ${rest ? '!border-[#176B52] !bg-[#E7F0E9] !text-[#104B3C]' : ''}`} disabled={!rest} onClick={() => setRestEnd(0)} title="Skip rest">
-          <Timer size={16} /> {rest ? `Rest ${rest}s (skip)` : 'Rest timer'}
-        </button>
-        <button className="btn btn-primary" onClick={() => setPicker({})}><Plus size={16} /> Add Exercise</button>
+        <div className="flex flex-wrap items-center gap-2">
+          {remaining > 0 ? (
+            <>
+              <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#176B52]/30 bg-[#E7F0E9] px-3 text-sm font-semibold text-[#104B3C] tabular-nums">
+                <Timer size={15} /> Rest {remaining}s
+              </span>
+              {restEnd ? (
+                <button className="btn" onClick={pauseRest} aria-label="Pause rest timer">
+                  <Pause size={14} /> Pause
+                </button>
+              ) : (
+                <button className="btn btn-primary" onClick={resumeRest} aria-label="Resume rest timer">
+                  <Play size={14} /> Resume
+                </button>
+              )}
+              <button className="btn" onClick={resetRest} aria-label="Reset rest timer">
+                <RotateCcw size={14} /> Reset
+              </button>
+            </>
+          ) : (
+            <button className="btn" onClick={startRest}>
+              <Timer size={16} /> Start 90s rest
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={() => setPicker({})}><Plus size={16} /> Add Exercise</button>
+        </div>
       </div>
 
-      <SuggestionBanner />
+      <SuggestionBanner onOpenServices={onOpenServices} />
 
       {conflicts(session).map((c) => (
         <div key={c.pattern} className="card flex gap-2.5 !border-[#D99A32]/50 !bg-[#D99A32]/10 text-sm text-[#17231F]">
@@ -272,11 +374,13 @@ export default function ExercisePage() {
 
       {session.items.map((item) => (
         <ExerciseCard key={item.uid} item={item}
-          onRest={() => { setNow(Date.now()); setRestEnd(Date.now() + REST_SECONDS * 1000) }}
+          onRest={startRest}
           onSwap={() => setPicker({ swapping: item })}
           onPlay={() => setPlaying(exerciseById(item.exerciseId))} />
       ))}
       {!session.items.length && <p className="muted text-center">No exercises yet. Add one to start.</p>}
+
+      <BeginnerGuide />
 
       {picker && <Picker swapping={picker.swapping} onClose={() => setPicker(undefined)} />}
       {playing && <MovementPlayer exercise={playing} onClose={() => setPlaying(undefined)} />}

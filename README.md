@@ -1,17 +1,16 @@
 # MySihat
 
-A 3D biometric wellbeing and fitness companion for university students and communities in Malaysia.
-Hackathon MVP, theme: **Community Health & Wellbeing (non-diagnostic service navigation)**.
+A beginner-friendly 3D biometric wellbeing, nutrition, and fitness companion for university students and communities in Malaysia.
 
-> MySihat does **not** diagnose illness or injury. Readiness, recovery and nutrition figures are educational estimates.
+> MySihat does **not** diagnose illness or injury. Daily wellbeing, recovery, BMI/BMR, and nutrition figures are educational estimates only.
 
 ## Features
 
-- **First-login onboarding** with estimated daily targets, or a one-click Carlos demo
-- **Overview:** rotatable 3D body with 11 muscle groups, readiness ring, streaks, activity log, campus service navigation
-- **Food & Nutrition:** macros, Malaysia Sugar Guard, and four ways to add food (recommendations, voice, scan, presets / Smart Add)
-- **Exercise:** 3D recovery map, set-by-set tracking, rest timer, deload and progression suggestions, overlap warnings, animated movement guides
-- **Profile & Goals:** editable biometrics and targets, consistency stats, demo reset
+- **Onboarding & Profile:** Guided setup with estimated daily targets, editable biometric overrides, weight check-ins, and a clearly labelled Carlos demo preset.
+- **Overview:** Greeting and date context, single primary next action, habit streak header badge + strip above the 3D body, rotatable 3D body with 11 muscle groups (plus accessible text-list view), separated **Guideline Colour** and **Muscle Information** panels, Daily Wellbeing Indicator breakdown, and optional daily check-in (sleep, energy, pain/discomfort).
+- **Activity (Exercise):** 3D recovery map, set-by-set tracking with previous-set reference, pause/resume/reset rest timer, educational progression/deload/unready-muscle recommendations, overlap warnings, animated 3D movement guides, and expandable beginner training explanations.
+- **Nutrition (Food):** Macronutrients, Malaysia Sugar Guard, image-based Add Food tabs (Recommendations, demo Voice Log, demo FoodScan, Presets / Smart Add), **Chat with Sihat-I** (Gemini-powered food recommendation assistant), and meal-grouped food diary.
+- **Services:** Community and campus health service navigation templates (clearly marked where university-specific details still require verification) plus Malaysia `999` emergency guidance.
 
 ## Run it
 
@@ -19,56 +18,43 @@ Requires Node.js 22.12 or newer.
 
 ```bash
 npm install
-npm run dev      # open the address it prints
-npm test         # logic tests
+npm run dev      # starts Express + Vite dev server on port 3000
+npm run lint     # TypeScript type-check (tsc --noEmit)
+npm test         # Vitest unit tests
 npm run build    # production build in dist/
 ```
 
-## Publish on GitHub Pages
-
-1. Create a new repository and upload everything in this folder, including the hidden `.github` folder.
-   With Git:
-   ```bash
-   git init
-   git add .
-   git commit -m "MySihat MVP"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/mysihat.git
-   git push -u origin main
-   ```
-2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Open the **Actions** tab. When "Deploy to GitHub Pages" is green, your site link is shown there.
-   If the first run failed because Pages was not enabled yet, choose **Re-run all jobs**.
+Set `GEMINI_API_KEY` in the environment (see `.env.example`) to enable **Chat with Sihat-I** (`/api/sihat-chat`).
 
 ## How the numbers work
 
 | Item | Rule |
 |---|---|
-| Readiness | Recovery × 0.50 + Protein completion × 0.30 + Sugar adherence × 0.20. Sugar counts only after food is logged that day. |
-| Calories | Mifflin-St Jeor (sex is not collected, so the midpoint constant is used) × activity, ±300 kcal by goal, minimum 1500. No deficit if BMI < 18.5. |
+| Daily Wellbeing Indicator | Recovery × 0.50 + Protein completion × 0.30 + Sugar adherence × 0.20. Sugar counts only after food is logged that day. |
+| Calories | Mifflin-St Jeor (sex is not collected, so the `-78` midpoint constant is used) × activity, ±300 kcal by goal, minimum 1500. No deficit if BMI < 18.5. |
 | Protein | 1.2–1.8 g per kg body weight, by goal |
 | Recovery | 2–3 base days per muscle, up to 25% longer when protein is low |
-| Muscle colours | Green ready, yellow ready tomorrow, red 2+ days, grey untrained |
-| Deload | Last session was 3 × 15 or more, and readiness < 85 or a target muscle is not ready: suggest 2 × 12 |
+| Muscle colours | Ready (`#176B52`), Recovering (`#D99A32`), Recovery Needed (`#C94C4C`), Untrained (`#94A39D`) |
+| Recommendations | Deload (`2 × 12`) after 3 × 15 peak if fatigue/readiness warrants; Reduce (`2 × 10`) when target muscles are still recovering; Progressive overload (`+2.5kg`) when ready and protein ≥ 80%. |
 
-## What is simulated
+## Data, AI & Demo Transparency
 
-- Recommendations and "agent" activity are **rule-based**, not a language model. No data is sent to a server by this app.
-- Voice Log uses the browser's speech recognition where available (some browsers process audio online) and only knows the foods in `src/data/foods.ts`.
-- Live barcode scanning needs a browser with `BarcodeDetector`. Scan items are fictional demo products.
-- Nutrition values are rough estimates. "Sugar" is total sugar per item, used as a simple proxy for the free-sugar cap.
-- The planned workout is always Back & Biceps; add, remove or swap exercises as needed.
-- 3D body and movement animations are simplified illustrations, not anatomical or coaching references.
-- Data is stored in `localStorage`, in your browser only.
+- **Local storage:** Profile, food diary, workouts, check-ins, and streaks are stored locally in browser `localStorage` (`mysihat-state-v1`). No cloud account or database sync is used.
+- **Chat with Sihat-I:** Uses the server-side `/api/sihat-chat` Express endpoint calling `@google/genai` (`gemini-4-hydrogen`) when `GEMINI_API_KEY` is configured.
+- **Voice Log & FoodScan:** Demo features using the built-in local dataset (`src/data/foods.ts`) and 3 fictional packaged demo items—not connected to a commercial food database.
+- **Services:** University service cards are templates pending verified campus clinic/dietitian/gym addresses, hours, and contacts.
+- **3D body & movement animations:** Simplified educational illustrations, not medical anatomy or clinical coaching references.
 
 ## Project layout
 
 ```
+server.ts        Express + Vite server and /api/sihat-chat Gemini endpoint
 src/
-  data/        foods, exercises, muscles, demo seed
-  lib/         calculations, shared state, voice parser, tests
-  components/  3D body, movement player, add-food popup, UI parts
-  pages/       onboarding, overview, food, exercise, profile
+  assets/images/ generated UI images for Add Food method cards
+  data/          foods, exercises, muscles, demo seed
+  lib/           calculations, shared state, voice parser, tests
+  components/    3D body, movement player, add-food modal, Sihat-I chat, UI parts
+  pages/         onboarding, overview, exercise, food, services, profile
 ```
 
-Built with React, TypeScript, Tailwind CSS, Three.js (@react-three/fiber), Lucide and Vite.
+Built with React, TypeScript, Tailwind CSS, Three.js (`@react-three/fiber`), Lucide, Express, `@google/genai`, and Vite.

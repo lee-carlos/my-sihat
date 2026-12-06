@@ -15,6 +15,7 @@ export default function ProfilePage({ rerun }: { rerun: () => void }) {
   const { state, update, today } = useStore()
   const [draft, setDraft] = useState<Profile>(state.profile)
   const [saved, setSaved] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const valid = validProfile(draft)
   const preview = targets(valid ? draft : state.profile, state.overrides)
   const shown = valid ? draft : state.profile
@@ -48,10 +49,18 @@ export default function ProfilePage({ rerun }: { rerun: () => void }) {
       <div className="card space-y-3">
         <h2 className="h2">Personal biometrics</h2>
         <BiometricFields value={draft} onChange={set} />
-        <p className="muted tabular-nums">
-          BMI {bmi(shown).toFixed(1)} · BMR about {Math.round(bmr(shown))} kcal/day. Educational estimates; BMI does not account for muscle.
-        </p>
+        <div className="rounded-xl border border-[#E3E9E4] bg-[#F7F8F4] p-3 text-xs text-[#68756E] space-y-1">
+          <p className="tabular-nums text-[#17231F] font-medium">
+            Estimated BMI {bmi(shown).toFixed(1)} · Resting energy (BMR) ~{Math.round(bmr(shown))} kcal/day
+          </p>
+          <p>
+            BMI is a rough screening measure and does not distinguish muscle from fat. BMR estimates resting energy needs only—not your daily calorie target—and uses a midpoint constant because sex is not collected.
+          </p>
+        </div>
         <h2 className="h2 pt-1">Goal and nutrition</h2>
+        <p className="text-xs text-[#68756E]">
+          Activity level scales your resting energy estimate, and your goal adds or subtracts ~300 kcal (no deficit is applied when BMI is under 18.5).
+        </p>
         <GoalFields value={draft} onChange={set} />
         <NutritionFields value={draft} onChange={set} />
         <div className="flex items-center gap-3 pt-1">
@@ -61,8 +70,8 @@ export default function ProfilePage({ rerun }: { rerun: () => void }) {
       </div>
 
       <div className="card space-y-3">
-        <h2 className="h2">Daily targets</h2>
-        <p className="muted">Calculated automatically. Type a number to override, or clear it to go back to automatic.</p>
+        <h2 className="h2">Daily targets (estimates)</h2>
+        <p className="muted">Calculated automatically from your profile. Type a number to override, or clear it to return to automatic.</p>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
           {FIELDS.map(([key, label]) => (
             <label key={key}>
@@ -82,6 +91,7 @@ export default function ProfilePage({ rerun }: { rerun: () => void }) {
         <p className="tabular-nums">Current streak: <strong>{currentStreak(all, today)} days</strong> · Longest: <strong>{longestStreak(all)} days</strong></p>
         <p className="tabular-nums">This week: nutrition logged <strong>{week.filter((d) => food.has(d)).length}/7</strong> days, workouts <strong>{week.filter((d) => gym.has(d)).length}/7</strong> days</p>
         <h3 className="pt-1 font-semibold">Weight check-ins</h3>
+        <p className="text-xs text-[#68756E]">Body weight fluctuates naturally and is only one optional reference—habits, energy, and consistency matter too.</p>
         <ul>
           {[...state.weights].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8).map((w) => (
             <li key={w.date} className="flex justify-between border-t border-[#E3E9E4] py-1.5 tabular-nums">
@@ -92,16 +102,36 @@ export default function ProfilePage({ rerun }: { rerun: () => void }) {
         </ul>
       </div>
 
-      <div className="card space-y-2.5">
-        <h2 className="h2">System and demo controls</h2>
+      <div className="card space-y-3">
+        <h2 className="h2">Browser storage &amp; demo controls</h2>
+        <p className="text-xs text-[#68756E]">
+          Your profile, diary, and workouts are saved locally in this browser only (`localStorage`). Clearing site data or switching browsers/devices will not carry your history over.
+        </p>
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={rerun}><UserCog size={16} /> Re-run First-Login Onboarding</button>
-          <button className="btn" onClick={() => {
-            if (!window.confirm('Replace all data in this browser with the Carlos demo?')) return
-            const fresh = demoState()
-            update(() => fresh)
-            setDraft(fresh.profile)
-          }}><RotateCcw size={16} /> Reset Demo Data (Carlos Preset)</button>
+          {!confirmReset ? (
+            <button className="btn" onClick={() => setConfirmReset(true)}>
+              <RotateCcw size={16} /> Reset Demo Data (Carlos Preset)
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#C94C4C]/35 bg-[#C94C4C]/10 px-3 py-2 text-xs text-[#8F2828]">
+              <span>Replace all saved browser data with the Carlos demo?</span>
+              <button
+                className="btn !min-h-[34px] !border-[#C94C4C] !bg-[#C94C4C] !px-2.5 !text-xs !text-white"
+                onClick={() => {
+                  const fresh = demoState()
+                  update(() => fresh)
+                  setDraft(fresh.profile)
+                  setConfirmReset(false)
+                }}
+              >
+                Confirm reset
+              </button>
+              <button className="btn !min-h-[34px] !px-2.5 !text-xs" onClick={() => setConfirmReset(false)}>
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

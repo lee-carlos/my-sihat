@@ -11,6 +11,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const { state, update } = useStore()
   const rerun = state.foodLog.length > 0 || state.sessions.length > 1
   const [step, setStep] = useState(0)
+  const [confirmDemo, setConfirmDemo] = useState(false)
   const [draft, setDraft] = useState<Profile>(
     rerun ? state.profile : { ...CARLOS, name: '', age: 0, height: 0, weight: 0 },
   )
@@ -38,12 +39,34 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
 
         {step === 0 && <>
-          <p className="text-[#17231F]">MySihat is an educational wellbeing companion. It does <strong>not</strong> diagnose illness or injury, and all numbers are estimates.</p>
-          <p className="muted">Setup takes about a minute. Your data stays in this browser.</p>
+          <p className="text-[#17231F]">
+            MySihat is a beginner-friendly educational wellbeing companion. It does <strong>not</strong> diagnose illness or injury, and all targets are rough estimates.
+          </p>
+          <p className="muted">
+            Your diary and workout data stay in this browser’s local storage (clearing browser data or switching devices removes it; there is no cloud sync).
+          </p>
         </>}
-        {step === 1 && <><h2 className="h2">About you</h2><BiometricFields value={draft} onChange={set} /></>}
-        {step === 2 && <><h2 className="h2">Goal and activity</h2><GoalFields value={draft} onChange={set} /></>}
-        {step === 3 && <><h2 className="h2">Nutrition and Sugar Guard</h2><NutritionFields value={draft} onChange={set} /></>}
+        {step === 1 && <>
+          <h2 className="h2">About you</h2>
+          <p className="text-xs text-[#68756E]">
+            Age, height, and weight are used only to estimate resting energy and nutrition targets. Sex is not collected, so the formula uses a midpoint constant.
+          </p>
+          <BiometricFields value={draft} onChange={set} />
+        </>}
+        {step === 2 && <>
+          <h2 className="h2">Goal and activity</h2>
+          <p className="text-xs text-[#68756E]">
+            Activity level scales your estimated daily energy needs, and your goal adjusts calories and protein slightly.
+          </p>
+          <GoalFields value={draft} onChange={set} />
+        </>}
+        {step === 3 && <>
+          <h2 className="h2">Nutrition and Sugar Guard</h2>
+          <p className="text-xs text-[#68756E]">
+            Choose a daily sugar guideline and any dietary preference for meal suggestions. You can edit these anytime in Profile.
+          </p>
+          <NutritionFields value={draft} onChange={set} />
+        </>}
         {step === 4 && <>
           <h2 className="h2">Your estimated daily targets</h2>
           <div className="grid grid-cols-2 gap-2.5">
@@ -55,7 +78,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               </div>
             ))}
           </div>
-          <p className="muted">Educational estimates. A campus dietitian can give personal advice.</p>
+          <p className="muted">Educational estimates only, not medical prescriptions. A campus dietitian can give personal advice.</p>
         </>}
 
         <div className="flex justify-between gap-2 pt-1">
@@ -66,14 +89,29 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               </button>
             : <button className="btn btn-primary" onClick={finish}>Start MySihat Journey</button>}
         </div>
-        <button className="w-full cursor-pointer text-sm text-[#68756E] underline hover:text-[#17231F]"
-          onClick={() => {
-            if (rerun && !window.confirm('Replace your data with the Carlos demo?')) return
-            update(demoState)
-            onDone()
-          }}>
-          Skip and load Carlos demo
-        </button>
+
+        {!confirmDemo ? (
+          <button
+            className="w-full cursor-pointer text-sm text-[#68756E] underline hover:text-[#17231F]"
+            onClick={() => {
+              if (rerun) { setConfirmDemo(true); return }
+              update(demoState)
+              onDone()
+            }}
+          >
+            Demo preset: skip and load Carlos sample data
+          </button>
+        ) : (
+          <div className="rounded-xl border border-[#D99A32]/40 bg-[#D99A32]/10 p-3 text-center text-xs text-[#7A5212]">
+            <p className="mb-2">Replace your existing browser data with the Carlos demo preset?</p>
+            <div className="flex justify-center gap-2">
+              <button className="btn !min-h-[34px] !bg-[#176B52] !text-white !border-[#176B52]" onClick={() => { update(demoState); onDone() }}>
+                Confirm demo load
+              </button>
+              <button className="btn !min-h-[34px]" onClick={() => setConfirmDemo(false)}>Cancel</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

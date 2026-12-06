@@ -163,6 +163,9 @@ export default function SihatChat({ date }: { date: string }) {
           <span>Send</span>
         </button>
       </form>
+      <p className="text-[11px] text-[#68756E]">
+        Educational AI meal ideas only, not medical nutrition advice. Always double-check ingredients for food allergies.
+      </p>
     </section>
   )
 }
