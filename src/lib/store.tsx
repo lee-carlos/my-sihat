@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AppState, Food, Meal, Session } from '../types'
-import { emptyState, plannedSession } from '../data/seed'
-import { todayKey, uid } from './dates'
+import { buildSessionFromPlan, emptyState, plannedSession } from '../data/seed'
+import { fromKey, todayKey, uid } from './dates'
 
 const KEY = 'mysihat-state-v1'
 
@@ -17,7 +17,10 @@ function load(): AppState {
 function withToday(s: AppState): AppState {
   const today = todayKey()
   if (s.sessions.some((x) => x.date === today)) return s
-  return { ...s, sessions: [...s.sessions, plannedSession(today, s.sessions)] }
+  const dow = fromKey(today).getDay()
+  const dayPlan = s.weeklyPlan?.find((d) => d.day === dow)
+  const session = dayPlan ? buildSessionFromPlan(dayPlan, today, s.sessions) : plannedSession(today, s.sessions)
+  return { ...s, sessions: [...s.sessions, session] }
 }
 
 export function addEvent(s: AppState, text: string): AppState {

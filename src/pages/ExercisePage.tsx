@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import {
-  AlertTriangle, ArrowLeftRight, Check, ChevronDown, HelpCircle,
+  AlertTriangle, ArrowLeftRight, CalendarDays, Check, ChevronDown, HelpCircle,
   Pause, Play, Plus, RotateCcw, Timer, Trash2, TrendingDown, TrendingUp,
 } from 'lucide-react'
 import Body3D from '../components/Body3D'
 import MovementPlayer from '../components/MovementPlayer'
+import WeeklyPlanModal from '../components/WeeklyPlanModal'
 import { Legend, Modal, StatusBadge } from '../components/ui'
 import { EXERCISES, exerciseById, PATTERNS, type Exercise } from '../data/exercises'
 import { MUSCLES } from '../data/muscles'
-import { conflicts, muscleInfo, previousSets, proteinRatio, recoveryText, suggest, volumeOf } from '../lib/calc'
+import { conflicts, muscleInfo, previousSets, proteinRatio, recoveryText, suggest, volumeOf, weightGapWarning } from '../lib/calc'
 import { uid } from '../lib/dates'
 import { addEvent, updateToday, useStore } from '../lib/store'
 import type { MuscleId, SessionItem, SetRow } from '../types'
@@ -201,20 +202,44 @@ function ExerciseCard({ item, onRest, onSwap, onPlay }:
       <div className="space-y-2">
         {item.sets.map((set, n) => {
           const p = prev[n]
+          const refWeight = p?.weight ?? prev[0]?.weight ?? 0
+          const gapWarn = weightGapWarning(set.weight, refWeight)
           return (
-            <div key={n} className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${set.done ? 'border-[#176B52]/30 bg-[#E7F0E9]/60' : 'border-[#E3E9E4] bg-[#F7F8F4]/50'}`}>
-              <span className="w-11 text-sm font-medium text-[#17231F] tabular-nums">Set {n + 1}</span>
-              <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} step={0.5} aria-label={`Set ${n + 1} weight in kg`}
-                value={set.weight} onChange={(e) => editSet(n, { weight: Math.max(0, Number(e.target.value)) })} />
-              <span className="text-xs text-[#68756E]">kg ×</span>
-              <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} aria-label={`Set ${n + 1} reps`}
-                value={set.reps} onChange={(e) => editSet(n, { reps: Math.max(0, Math.round(Number(e.target.value))) })} />
-              <span className="text-xs text-[#68756E] tabular-nums">{p ? `Previous: ${p.weight}kg × ${p.reps}` : 'No history'}</span>
-              {savedIndex === n && set.done && (
-                <span className="text-xs font-medium text-[#176B52]">Saved</span>
+            <div key={n} className="space-y-1.5">
+              <div className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${gapWarn ? 'border-[#C94C4C]/50 bg-[#C94C4C]/5' : set.done ? 'border-[#176B52]/30 bg-[#E7F0E9]/60' : 'border-[#E3E9E4] bg-[#F7F8F4]/50'}`}>
+                <span className="w-11 text-sm font-medium text-[#17231F] tabular-nums">Set {n + 1}</span>
+                <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} step={0.5} aria-label={`Set ${n + 1} weight in kg`}
+                  value={set.weight} onChange={(e) => editSet(n, { weight: Math.max(0, Number(e.target.value)) })} />
+                <span className="text-xs text-[#68756E]">kg ×</span>
+                <input className="input !min-h-[44px] !w-20 !px-2.5 tabular-nums" type="number" min={0} aria-label={`Set ${n + 1} reps`}
+                  value={set.reps} onChange={(e) => editSet(n, { reps: Math.max(0, Math.round(Number(e.target.value))) })} />
+                <span className="text-xs text-[#68756E] tabular-nums">{p ? `Previous: ${p.weight}kg × ${p.reps}` : 'No history'}</span>
+                {savedIndex === n && set.done && (
+                  <span className="text-xs font-medium text-[#176B52]">Saved</span>
+                )}
+                <button className={`btn ml-auto !min-h-[44px] !min-w-[44px] !p-2 ${set.done ? 'btn-primary' : ''}`} aria-pressed={set.done}
+                  aria-label={`Mark set ${n + 1} complete`} onClick={() => tick(n)}><Check size={16} /></button>
+              </div>
+              {gapWarn && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C94C4C]/40 bg-[#C94C4C]/8 px-3 py-2 text-xs text-[#17231F]">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[#C94C4C]" />
+                    <span><strong>Injury risk:</strong> {gapWarn.message}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" className="btn !min-h-[34px] !px-2.5 !py-1 !text-xs"
+                      onClick={() => editSet(n, { weight: gapWarn.safeWeight })}>
+                      Use safer {gapWarn.safeWeight} kg
+                    </button>
+                    {refWeight > 0 && refWeight !== gapWarn.safeWeight && (
+                      <button type="button" className="btn !min-h-[34px] !px-2.5 !py-1 !text-xs"
+                        onClick={() => editSet(n, { weight: refWeight })}>
+                        Follow {refWeight} kg
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
-              <button className={`btn ml-auto !min-h-[44px] !min-w-[44px] !p-2 ${set.done ? 'btn-primary' : ''}`} aria-pressed={set.done}
-                aria-label={`Mark set ${n + 1} complete`} onClick={() => tick(n)}><Check size={16} /></button>
             </div>
           )
         })}
@@ -268,6 +293,7 @@ export default function ExercisePage({ onOpenServices }: { onOpenServices: () =>
   const [selected, setSelected] = useState<MuscleId>()
   const [picker, setPicker] = useState<{ swapping?: SessionItem }>()
   const [playing, setPlaying] = useState<Exercise>()
+  const [weeklyOpen, setWeeklyOpen] = useState(false)
 
   // Non-blocking rest timer with pause/resume/reset backed by timestamps
   const [restEnd, setRestEnd] = useState(0)
@@ -359,6 +385,7 @@ export default function ExercisePage({ onOpenServices }: { onOpenServices: () =>
               <Timer size={16} /> Start 90s rest
             </button>
           )}
+          <button className="btn" onClick={() => setWeeklyOpen(true)}><CalendarDays size={16} /> Edit Weekly Plan</button>
           <button className="btn btn-primary" onClick={() => setPicker({})}><Plus size={16} /> Add Exercise</button>
         </div>
       </div>
@@ -382,6 +409,7 @@ export default function ExercisePage({ onOpenServices }: { onOpenServices: () =>
 
       <BeginnerGuide />
 
+      {weeklyOpen && <WeeklyPlanModal onClose={() => setWeeklyOpen(false)} />}
       {picker && <Picker swapping={picker.swapping} onClose={() => setPicker(undefined)} />}
       {playing && <MovementPlayer exercise={playing} onClose={() => setPlaying(undefined)} />}
     </div>

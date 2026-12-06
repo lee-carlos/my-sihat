@@ -150,6 +150,40 @@ export function previousSets(sessions: Session[], exerciseId: string, before: st
   return []
 }
 
+export interface WeightGapWarning {
+  diff: number
+  pct: number
+  safeWeight: number
+  message: string
+}
+
+export function weightGapWarning(newWeight: number, referenceWeight: number): WeightGapWarning | null {
+  if (newWeight <= 0) return null
+  if (referenceWeight > 0) {
+    const diff = Math.round((newWeight - referenceWeight) * 10) / 10
+    const pct = Math.round((diff / referenceWeight) * 100)
+    if (diff >= 10 || (pct >= 25 && diff >= 5)) {
+      const safeWeight = Math.round((referenceWeight + 2.5) * 2) / 2
+      return {
+        diff,
+        pct,
+        safeWeight,
+        message: `${newWeight} kg is +${diff} kg (+${pct}%) above your existing ${referenceWeight} kg reference. Jumping weight too quickly raises strain or injury risk—consider ${safeWeight} kg (+2.5 kg) instead.`,
+      }
+    }
+    return null
+  }
+  if (newWeight >= 35) {
+    return {
+      diff: newWeight,
+      pct: 100,
+      safeWeight: 10,
+      message: `No prior weight is logged for this movement. Starting straight at ${newWeight} kg without lighter warm-up sets can increase injury risk—consider starting lighter (around 10 kg).`,
+    }
+  }
+  return null
+}
+
 export const isPeak = (sets: SetRow[]) => sets.length >= 3 && sets.every((x) => x.reps >= 15)
 
 export type Suggestion =

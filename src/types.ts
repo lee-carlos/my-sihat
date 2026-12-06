@@ -78,6 +78,21 @@ export interface DailyCheckIn {
   skipped?: boolean
 }
 
+export interface WeeklyPlanItem {
+  uid: string
+  exerciseId: string
+  setsCount: number
+  mode: 'follow' | 'custom'
+  weight: number
+  reps: number
+}
+
+export interface WeeklyPlanDay {
+  day: number // 0 = Sun, 1 = Mon, ... 6 = Sat
+  title: string
+  items: WeeklyPlanItem[]
+}
+
 export interface AppState {
   onboarded: boolean
   profile: Profile
@@ -87,4 +102,5 @@ export interface AppState {
   weights: { date: string; kg: number }[]
   events: { id: string; time: string; text: string }[]
   checkIns?: DailyCheckIn[]
+  weeklyPlan?: WeeklyPlanDay[]
 }

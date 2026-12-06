@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { demoState, emptyState, CARLOS } from '../data/seed'
-import { conflicts, currentStreak, muscleInfo, proteinRatio, readiness, recommendMeals, suggest, targets, workoutDays, lastNDays, nutritionDays } from './calc'
+import { buildSessionFromPlan, demoState, emptyState, CARLOS } from '../data/seed'
+import { conflicts, currentStreak, muscleInfo, proteinRatio, readiness, recommendMeals, suggest, targets, weightGapWarning, workoutDays, lastNDays, nutritionDays } from './calc'
 import { parseSpeech } from './voice'
 import { todayKey, uid } from './dates'
 
@@ -91,3 +91,37 @@ describe('voice parser', () => {
     expect(ids('hello there')).toEqual([])
   })
 })
+
+describe('weekly plan & weight-gap alerts', () => {
+  it('allows small progressive overload increments without warning', () => {
+    expect(weightGapWarning(42.5, 40)).toBeNull()
+  })
+  it('warns on large weight jumps and suggests a safer step', () => {
+    const warn = weightGapWarning(60, 40)
+    expect(warn).not.toBeNull()
+    expect(warn?.safeWeight).toBe(42.5)
+  })
+  it('warns when starting heavy with no prior weight history', () => {
+    const warn = weightGapWarning(40, 0)
+    expect(warn).not.toBeNull()
+    expect(warn?.safeWeight).toBe(10)
+  })
+  it('builds a session using follow mode from history or custom weight & reps', () => {
+    const s = demoState()
+    const built = buildSessionFromPlan({
+      day: 1,
+      title: 'Custom Back & Chest',
+      items: [
+        { uid: 'a', exerciseId: 'lat-pulldown', setsCount: 4, mode: 'follow', weight: 0, reps: 10 },
+        { uid: 'b', exerciseId: 'bench-press', setsCount: 2, mode: 'custom', weight: 42.5, reps: 8 },
+      ],
+    }, today, s.sessions)
+    expect(built.items[0].sets).toHaveLength(4)
+    expect(built.items[0].sets[0].weight).toBe(40)
+    expect(built.items[1].sets).toEqual([
+      { weight: 42.5, reps: 8, done: false },
+      { weight: 42.5, reps: 8, done: false },
+    ])
+  })
+})
+

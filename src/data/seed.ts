@@ -1,5 +1,5 @@
-import type { AppState, Meal, Profile, Session } from '../types'
-import { addDays, todayKey, uid } from '../lib/dates'
+import type { AppState, Meal, Profile, Session, WeeklyPlanDay, WeeklyPlanItem } from '../types'
+import { addDays, fromKey, todayKey, uid } from '../lib/dates'
 import { foodById } from './foods'
 import { previousSets } from '../lib/calc'
 
@@ -24,6 +24,76 @@ export const plannedSession = (date = todayKey(), history: Session[] = []): Sess
     return last.length ? { ...planned, sets: last.map((s) => ({ ...s, done: false })) } : planned
   }),
 })
+
+const planItem = (exerciseId: string, setsCount = 3, reps = 12): WeeklyPlanItem => ({
+  uid: uid(),
+  exerciseId,
+  setsCount,
+  mode: 'follow',
+  weight: 0,
+  reps,
+})
+
+export function defaultWeeklyPlan(todaySession?: Session, today = todayKey()): WeeklyPlanDay[] {
+  const todayDow = fromKey(today).getDay()
+  const templates: { title: string; items: WeeklyPlanItem[] }[] = [
+    { title: 'Rest & Recovery', items: [] },
+    {
+      title: 'Back & Biceps',
+      items: [planItem('lat-pulldown'), planItem('seated-row'), planItem('db-curl'), planItem('hammer-curl')],
+    },
+    {
+      title: 'Push (Chest, Shoulders & Triceps)',
+      items: [planItem('bench-press', 3, 10), planItem('ohp', 3, 10), planItem('pushdown', 3, 12)],
+    },
+    { title: 'Rest & Light Mobility', items: [] },
+    {
+      title: 'Legs & Glutes',
+      items: [planItem('squat', 3, 10), planItem('rdl', 3, 10), planItem('hip-thrust', 3, 10)],
+    },
+    {
+      title: 'Upper Body & Core',
+      items: [planItem('pull-up', 3, 8), planItem('lat-raise', 3, 12), planItem('plank', 3, 45)],
+    },
+    { title: 'Forearms & Calves', items: [planItem('wrist-curl', 3, 15), planItem('calf-raise', 3, 15)] },
+  ]
+
+  return Array.from({ length: 7 }, (_, day) => {
+    if (day === todayDow && todaySession) {
+      return {
+        day,
+        title: todaySession.title,
+        items: todaySession.items.map((i) => ({
+          uid: i.uid,
+          exerciseId: i.exerciseId,
+          setsCount: Math.max(1, i.sets.length),
+          mode: 'follow',
+          weight: i.sets[0]?.weight ?? 0,
+          reps: i.sets[0]?.reps ?? 12,
+        })),
+      }
+    }
+    const tpl = templates[day]
+    return { day, title: tpl.title, items: tpl.items.map((x) => ({ ...x, uid: uid() })) }
+  })
+}
+
+export function buildSessionFromPlan(dayPlan: WeeklyPlanDay, date: string, history: Session[]): Session {
+  return {
+    date,
+    title: dayPlan.title.trim() || 'Workout',
+    items: dayPlan.items.map((p) => {
+      const prev = previousSets(history, p.exerciseId, date)
+      const count = Math.max(1, Math.min(8, p.setsCount))
+      const sets = Array.from({ length: count }, (_, idx) => {
+        if (p.mode === 'custom') return { weight: p.weight, reps: p.reps, done: false }
+        const ref = prev[idx] ?? prev[0]
+        return ref ? { weight: ref.weight, reps: ref.reps, done: false } : { weight: p.weight, reps: p.reps || 12, done: false }
+      })
+      return { uid: uid(), exerciseId: p.exerciseId, sets, note: '' }
+    }),
+  }
+}
 
 export function emptyState(profile: Profile = CARLOS): AppState {
   return {
