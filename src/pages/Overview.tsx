@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, Clock, Flame, List, Sparkles } from 'lucide-react'
 import Body3D from '../components/Body3D'
+import { GOALS } from '../components/ProfileFields'
 import { Bar, Legend, Modal, Ring, StatusBadge } from '../components/ui'
 import { MUSCLES, MUSCLE_IDS } from '../data/muscles'
 import {
@@ -325,10 +326,31 @@ export default function Overview({ onNavigate }: { onNavigate: (dest: Destinatio
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-[#17231F]">Hi, {state.profile.name}</h1>
           <p className="text-sm text-[#68756E]">{dateLabel}</p>
+        </div>
+        <div className="card grid w-full grid-cols-2 gap-3 !py-2.5 !px-4 text-sm tabular-nums sm:flex sm:w-auto sm:items-center sm:gap-4">
+          <div>
+            <p className="text-xs text-[#68756E]">Weight</p>
+            <p className="font-semibold text-[#17231F]">{state.profile.weight} kg</p>
+          </div>
+          <div className="hidden h-7 w-px bg-[#E3E9E4] sm:block" aria-hidden="true" />
+          <div>
+            <p className="text-xs text-[#68756E]">Height</p>
+            <p className="font-semibold text-[#17231F]">{state.profile.height} cm</p>
+          </div>
+          <div className="hidden h-7 w-px bg-[#E3E9E4] sm:block" aria-hidden="true" />
+          <div>
+            <p className="text-xs text-[#68756E]">Calories</p>
+            <p className="font-semibold text-[#17231F]">{Math.round(eaten.kcal)} / {goal.kcal} kcal</p>
+          </div>
+          <div className="hidden h-7 w-px bg-[#E3E9E4] sm:block" aria-hidden="true" />
+          <div>
+            <p className="text-xs text-[#68756E]">Goal</p>
+            <p className="font-semibold text-[#176B52]">{GOALS[state.profile.goal]}</p>
+          </div>
         </div>
       </div>
 
