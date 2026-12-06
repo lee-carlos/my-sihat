@@ -1,0 +1,11 @@
+{
+  "name": "MySihat",
+  "description": "A beginner-friendly 3D biometric wellbeing, nutrition, and fitness companion.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
