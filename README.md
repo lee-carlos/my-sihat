@@ -12,19 +12,12 @@ A beginner-friendly 3D biometric wellbeing, nutrition, and fitness companion for
 - **Nutrition (Food):** Macronutrients, Malaysia Sugar Guard, image-based Add Food tabs (Recommendations, demo Voice Log, demo FoodScan, Presets / Smart Add), **Chat with Sihat-I** (Gemini-powered food recommendation assistant), and meal-grouped food diary.
 - **Services:** Community and campus health service navigation templates (clearly marked where university-specific details still require verification) plus Malaysia `999` emergency guidance.
 
-## Run it
-
-Requires Node.js 22.12 or newer.
-
-```bash
-npm install
-npm run dev      # starts Express + Vite dev server on port 3000
-npm run lint     # TypeScript type-check (tsc --noEmit)
-npm test         # Vitest unit tests
-npm run build    # production build in dist/
-```
-
-Set `GEMINI_API_KEY` in the environment (see `.env.example`) to enable **Chat with Sihat-I** (`/api/sihat-chat`).
+##
+| Resource | Links |
+|----------|-------|
+| Github Repository | https://github.com/lee-carlos/my-sihat
+| Pitch Deck | |
+| Live-App | https://mysihat-mu.vercel.app/ |
 
 ## How the numbers work
 
