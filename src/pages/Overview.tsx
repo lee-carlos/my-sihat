@@ -387,7 +387,7 @@ export default function Overview({ onNavigate }: { onNavigate: (dest: Destinatio
                 {MUSCLE_IDS.map((id) => (
                   <li key={id}>
                     <button
-                      onClick={() => setSelected(id)}
+                      onClick={() => setSelected(selected === id ? undefined : id)}
                       className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
                         selected === id ? 'border-[#176B52] bg-[#E7F0E9]' : 'border-[#E3E9E4] bg-[#F7F8F4] hover:bg-[#E7F0E9]/50'
                       }`}
