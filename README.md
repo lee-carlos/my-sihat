@@ -16,7 +16,7 @@ A beginner-friendly 3D biometric wellbeing, nutrition, and fitness companion for
 | Resource | Links |
 |----------|-------|
 | Github Repository | https://github.com/lee-carlos/my-sihat
-| Pitch Deck | |
+| Pitch Deck | https://docs.google.com/presentation/d/1VxLss4ts2ebKuj5kyvkCTWajPNfhoRei/edit?usp=sharing&ouid=117704329986067061136&rtpof=true&sd=true |
 | Live-App | https://mysihat-mu.vercel.app/ |
 
 ## How the numbers work
